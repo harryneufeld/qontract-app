@@ -31,6 +31,23 @@ class StorageService {
     await prefs.setBool(_reminderKey(serverUrl, userId), dismissed);
   }
 
+  /// The last address that signed in on a server, so the login form can be
+  /// prefilled. Kept per server, and on purpose not cleared on logout.
+  String _lastEmailKey(String serverUrl) {
+    final server = Uri.parse(normalizeApiBaseUrl(serverUrl)).normalizePath();
+    return 'last_login_email_${base64Url.encode(utf8.encode(server.toString()))}';
+  }
+
+  Future<String?> getLastEmail(String serverUrl) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_lastEmailKey(serverUrl));
+  }
+
+  Future<void> setLastEmail(String serverUrl, String email) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_lastEmailKey(serverUrl), email);
+  }
+
   Future<void> saveUser(User user) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_userKey, jsonEncode(user.toJson()));

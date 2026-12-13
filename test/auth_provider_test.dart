@@ -19,6 +19,16 @@ class _FakeStorage extends StorageService {
     reminderDismissed = dismissed;
   }
 
+  final Map<String, String> lastEmails = {};
+
+  @override
+  Future<String?> getLastEmail(String serverUrl) async => lastEmails[serverUrl];
+
+  @override
+  Future<void> setLastEmail(String serverUrl, String email) async {
+    lastEmails[serverUrl] = email;
+  }
+
   User? _user;
   int saveCount = 0;
   int clearCount = 0;
@@ -123,6 +133,20 @@ void main() {
       expect(storage.storedUser!.email, 'a@b.c');
       expect(provider.isLoading, isFalse);
       expect(provider.errorMessage, isNull);
+      expect(storage.lastEmails.values, ['a@b.c']);
+    });
+
+    test('a failed login does not remember the address', () async {
+      api.loginImpl = () =>
+          ApiException(message: 'Invalid email or password.', statusCode: 400);
+      await provider.login('x@y.z', 'wrong');
+      expect(storage.lastEmails, isEmpty);
+    });
+
+    test('logout keeps the remembered address', () async {
+      await provider.login('a@b.c', 'secret');
+      await provider.logout();
+      expect(storage.lastEmails.values, ['a@b.c']);
     });
 
     test('API error (e.g. bad credentials) keeps the user out', () async {
