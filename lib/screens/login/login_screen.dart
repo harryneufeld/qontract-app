@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../app_routes.dart';
 import '../../services/api_service.dart';
+import '../../services/storage_service.dart';
 import '../../widgets/api_host_picker.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/credential_field.dart';
@@ -33,12 +34,32 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _allowPublic = false;
   late String _loginHost;
+  String? _prefilledEmail;
 
   @override
   void initState() {
     super.initState();
     _loginHost = (widget.api ?? ApiService()).baseUrl;
     _loadRegistrationPolicy();
+    _prefillEmail(null);
+  }
+
+  /// Fills in the address that last signed in on this server, unless the
+  /// user has typed something else ([previous] is what was prefilled before
+  /// a server switch).
+  Future<void> _prefillEmail(String? previous) async {
+    final host = _loginHost;
+    String? email;
+    try {
+      email = await StorageService().getLastEmail(host);
+    } catch (_) {
+      return;
+    }
+    if (!mounted || host != _loginHost) return;
+    final current = _emailController.text;
+    if (current.isNotEmpty && current != previous) return;
+    _prefilledEmail = email;
+    _emailController.text = email ?? '';
   }
 
   Future<void> _loadRegistrationPolicy() async {
@@ -123,6 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
         _twoFactorStep = false;
         _useRecovery = false;
       });
+      _prefillEmail(_prefilledEmail);
     }
     _loadRegistrationPolicy();
   }

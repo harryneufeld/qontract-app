@@ -317,6 +317,11 @@ class AuthProvider with ChangeNotifier {
       _requiresTwoFactor = false;
       _user = result.user;
       await _storage.saveUser(result.user);
+      try {
+        await _storage.setLastEmail(serverUrl, result.user.email);
+      } catch (_) {
+        // Only a convenience for the next login; never fail the sign-in.
+      }
       await _storage.setTwoFactorReminderDismissed(
           serverUrl, result.user.id, false);
       _showTwoFactorReminder = false;
